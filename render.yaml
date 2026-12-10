@@ -1,0 +1,44 @@
+# Render Blueprint for the public demo of frozen-backend.
+# Free web service built from ./Dockerfile; PostgreSQL lives on Neon (free tier).
+services:
+  - type: web
+    name: frozen-backend
+    runtime: docker
+    plan: free
+    # Same region as the Neon database (AWS us-east-1) to keep DB latency low.
+    region: virginia
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # server.servlet.context-path=/api, so actuator lives under /api.
+    # Only GET /actuator/health is public and it returns the status only.
+    healthCheckPath: /api/actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # Render terminates TLS and health-checks over plain HTTP inside its
+      # network; the app's own HTTP->HTTPS redirect would break the probe.
+      # (= app.security.enable-https-redirect)
+      - key: APP_SECURITY_ENABLEHTTPSREDIRECT
+        value: "false"
+      # Unlimited concurrent sessions so several visitors can share one demo
+      # account. (= app.security.max-sessions-per-user, -1 = unlimited)
+      - key: APP_SECURITY_MAXSESSIONSPERUSER
+        value: "-1"
+      # Small Hikari pool: Neon free allows few connections and the instance
+      # has 512 MB RAM. (= spring.datasource.hikari.maximum-pool-size / minimum-idle)
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+        value: "5"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUMIDLE
+        value: "1"
+      # Secrets: set in the Render dashboard, never committed (sync: false).
+      # DB_URL format: jdbc:postgresql://<neon-host>/<db>?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Password of Spring's fallback in-memory user (spring.security.user.password).
+      - key: SP_PASSWORD
+        sync: false

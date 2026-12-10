@@ -1,6 +1,7 @@
 package com.enigcode.frozen_backend.common;
 
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,13 +32,16 @@ public class SecurityConfig {
         @Bean
         public SecurityFilterChain securityFilterChain(
                         org.springframework.security.config.annotation.web.builders.HttpSecurity http,
-                        AuthenticationProvider authenticationProvider) throws Exception {
+                        AuthenticationProvider authenticationProvider,
+                        // Concurrent sessions per user: 1 by default, -1 = unlimited (shared demo accounts)
+                        @Value("${app.security.max-sessions-per-user:1}") int maxSessionsPerUser)
+                        throws Exception {
                 http
                                 .csrf(csrf -> csrf.disable())
                                 .cors(c -> c.configurationSource(corsConfigurationSource()))
                                 .sessionManagement(sm -> sm
                                                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                                                .maximumSessions(1)
+                                                .maximumSessions(maxSessionsPerUser)
                                                 .maxSessionsPreventsLogin(false))
                                 .securityContext(sc -> sc.requireExplicitSave(false))
                                 .authenticationProvider(authenticationProvider)
@@ -54,6 +58,8 @@ public class SecurityConfig {
                                                                 "/swagger-ui.html",
                                                                 "/test/**")
                                                 .permitAll()
+                                                // Unauthenticated liveness probe for the hosting platform (status only)
+                                                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                                                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                                                 .anyRequest().authenticated())
                                 .logout(logout -> logout

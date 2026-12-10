@@ -1,0 +1,25 @@
+# Keep the build context small and free of local state/secrets.
+.git
+.gitignore
+.gitattributes
+.atl
+target
+docs
+README.md
+HELP.md
+Dockerfile
+.dockerignore
+render.yaml
+
+# IDE files
+.idea
+.vscode
+.settings
+.classpath
+.project
+.factorypath
+*.iml
+
+# Local env files never go into the image
+.env
+.env.*
