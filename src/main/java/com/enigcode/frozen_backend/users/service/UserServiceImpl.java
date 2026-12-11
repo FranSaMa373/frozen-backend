@@ -148,9 +148,11 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     @Override
     @Transactional
     public UserResponseDTO updateUser(Long id, UserUpdateDTO userUpdateDTO) {
-        User user = userMapper.partialUpdate(userUpdateDTO,
-                userRepository.findById(id)
-                        .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id)));
+        User existing = userRepository.findById(id)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id));
+        // Public demo: a visitor must not rename or re-email the shared demo accounts.
+        demoAccountGuard.assertModifiable(existing);
+        User user = userMapper.partialUpdate(userUpdateDTO, existing);
         userRepository.save(user);
         return userMapper.toResponseDto(user);
     }

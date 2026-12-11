@@ -90,6 +90,19 @@ class DemoAccountProtectionEnabledTest {
     }
 
     @Test
+    void seededAccountProfileCannotBeEdited() throws Exception {
+        String before = f.reload(f.admin).getName();
+        f.mockMvc().perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/users/{id}", f.admin.getId())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(f.demo))
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Zed Zed\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(MESSAGE));
+        assertThat(f.reload(f.admin).getName()).isEqualTo(before);
+    }
+
+    @Test
     void otherUsersAreStillManaged() throws Exception {
         f.createUser(f.demo).andExpect(status().isCreated());
         f.changeRoles(f.demo, f.other).andExpect(status().isCreated());

@@ -67,6 +67,10 @@ final class DemoAccountProtectionTestSupport {
         return userRepository.findById(u.getId()).orElseThrow();
     }
 
+    MockMvc mockMvc() {
+        return mockMvc;
+    }
+
     ResultActions toggle(User actor, User target) throws Exception {
         return mockMvc.perform(patch("/users/{id}/toggle-active", target.getId()).with(user(actor)));
     }
