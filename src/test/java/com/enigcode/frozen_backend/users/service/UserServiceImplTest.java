@@ -48,6 +48,9 @@ class UserServiceImplTest {
     @Mock
     SessionRegistry sessionRegistry;
 
+    @Mock
+    com.enigcode.frozen_backend.users.security.DemoAccountGuard demoAccountGuard;
+
     @InjectMocks
     UserServiceImpl service;
 

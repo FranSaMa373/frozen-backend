@@ -1,6 +1,11 @@
 package com.enigcode.frozen_backend.common;
 
+import java.util.Arrays;
 import java.util.List;
+
+import com.enigcode.frozen_backend.users.model.Role;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchy;
+import org.springframework.security.access.hierarchicalroles.RoleHierarchyImpl;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -71,6 +76,22 @@ public class SecurityConfig {
                                                         response.setStatus(200);
                                                 }));
                 return http.build();
+        }
+
+        /**
+         * DEMO hereda todos los demás roles (ROLE_DEMO > ROLE_ADMIN, ROLE_GERENTE_GENERAL, ...).
+         * Spring Security lo aplica a las reglas de URL y a @PreAuthorize (hasRole/hasAnyRole);
+         * es static para que la configuración de method security lo vea temprano.
+         */
+        @Bean
+        static RoleHierarchy roleHierarchy() {
+                String[] others = Arrays.stream(Role.values())
+                                .filter(role -> role != Role.DEMO)
+                                .map(Role::name)
+                                .toArray(String[]::new);
+                return RoleHierarchyImpl.withDefaultRolePrefix()
+                                .role(Role.DEMO.name()).implies(others)
+                                .build();
         }
 
         @Bean

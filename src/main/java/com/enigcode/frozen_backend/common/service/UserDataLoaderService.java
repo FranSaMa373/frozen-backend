@@ -7,6 +7,9 @@ import com.enigcode.frozen_backend.users.service.UserService;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
@@ -18,6 +21,10 @@ public class UserDataLoaderService {
 
     private final UserRepository userRepository;
     private final UserService userService;
+    private final JdbcTemplate jdbcTemplate;
+
+    /** Usuario de la demo pública: tiene solo el rol DEMO (hereda todos los demás). */
+    static final String DEMO_USERNAME = "demo";
 
     @Getter
     private Long supervisorAlmacenId;
@@ -146,8 +153,49 @@ public class UserDataLoaderService {
             UserResponseDTO superUserResponse = userService.createUser(superUser);
             superUserId = superUserResponse.getId();
 
+            // Usuario Demo (rol DEMO: todos los permisos)
+            userService.createUser(demoUser());
+
             log.info("Usuarios cargados.");
         }
+    }
+
+    /**
+     * Bases ya sembradas antes de que existiera el rol DEMO (p. ej. la demo
+     * desplegada): crea el usuario demo si falta, sin tocar a los demás. Las
+     * bases vacías quedan para la carga normal de loadUsers().
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void ensureDemoUser() {
+        if (userRepository.count() == 0 || userRepository.findByUsername(DEMO_USERNAME).isPresent()) {
+            return;
+        }
+        allowDemoRoleInExistingSchema();
+        userService.createUser(demoUser());
+        log.info("Usuario demo creado en una base ya sembrada.");
+    }
+
+    /**
+     * Hibernate creó user_roles.role con un CHECK que lista solo los roles de
+     * entonces y ddl-auto=update no lo actualiza: se elimina para admitir DEMO.
+     */
+    private void allowDemoRoleInExistingSchema() {
+        try {
+            jdbcTemplate.execute("ALTER TABLE \"user_roles\" DROP CONSTRAINT IF EXISTS \"user_roles_role_check\"");
+        } catch (RuntimeException e) {
+            log.warn("No se pudo eliminar el CHECK de user_roles.role: {}", e.getMessage());
+        }
+    }
+
+    private static UserCreateDTO demoUser() {
+        return UserCreateDTO.builder()
+                .username(DEMO_USERNAME)
+                .password("EnigCode123")
+                .name("Usuario Demo")
+                .email("demo@frozen.com")
+                .phoneNumber("1234567899")
+                .roles(Set.of("DEMO"))
+                .build();
     }
 }
 

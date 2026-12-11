@@ -10,6 +10,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
+import com.enigcode.frozen_backend.users.model.Role;
 import com.enigcode.frozen_backend.users.model.User;
 import com.enigcode.frozen_backend.users.repository.UserRepository;
 
@@ -50,11 +51,12 @@ public class UserSecurity {
         boolean currentUserIsAdmin = currentUser.getRoles().stream()
                 .anyMatch(role -> role.name().equals("ADMIN"));
 
-        // Verificar si el usuario objetivo tiene rol ADMIN
+        // Verificar si el usuario objetivo tiene rol ADMIN (DEMO está por encima de ADMIN)
         boolean targetUserIsAdmin = targetUser.getRoles().stream()
-                .anyMatch(role -> role.name().equals("ADMIN"));
+                .anyMatch(role -> role == Role.ADMIN || role == Role.DEMO);
 
-        // Un ADMIN no puede desactivar a otro ADMIN
+        // Un ADMIN no puede desactivar a otro ADMIN ni a un DEMO.
+        // Un DEMO (no ADMIN) puede todo lo que puede un ADMIN.
         if (currentUserIsAdmin && targetUserIsAdmin) {
             return false;
         }

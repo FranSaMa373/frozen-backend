@@ -13,9 +13,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
     /**
-     * Busca IDs de usuarios que tienen un rol específico
+     * Busca IDs de usuarios que tienen un rol específico.
+     * Los usuarios DEMO cuentan como titulares de todos los roles, por lo que
+     * reciben toda notificación dirigida a un rol.
      */
-    @Query("SELECT u.id FROM User u JOIN u.roles r WHERE r = :role")
+    @Query("SELECT DISTINCT u.id FROM User u JOIN u.roles r "
+            + "WHERE r = :role OR r = com.enigcode.frozen_backend.users.model.Role.DEMO")
     List<Long> findUserIdsByRole(@Param("role") Role role);
 
     /**

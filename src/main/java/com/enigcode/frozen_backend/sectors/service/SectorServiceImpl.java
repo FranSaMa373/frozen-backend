@@ -147,7 +147,8 @@ public class SectorServiceImpl implements SectorService {
     }
 
     private boolean rolPhaseValidation(Set<Role> supervisorRoles, SectorType type) {
-        return supervisorRoles.stream().anyMatch(rol -> (rol == Role.SUPERVISOR_DE_PRODUCCION
+        // DEMO cuenta como titular de todos los roles: puede supervisar cualquier sector
+        return supervisorRoles.stream().anyMatch(rol -> rol == Role.DEMO || (rol == Role.SUPERVISOR_DE_PRODUCCION
                 && type.equals(SectorType.PRODUCCION)) ||
                 (rol == Role.SUPERVISOR_DE_ALMACEN
                         && type.equals(SectorType.ALMACEN))

@@ -47,14 +47,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
         /**
          * Obtiene todas las notificaciones no leídas de usuarios con rol
-         * GERENTE_DE_PLANTA
+         * GERENTE_DE_PLANTA (o DEMO, que cuenta como titular de todos los roles)
          * Para uso en el servicio de recordatorios
          */
         @Query("""
-                        SELECT n FROM Notification n
+                        SELECT DISTINCT n FROM Notification n
                         JOIN User u ON n.userId = u.id
                         JOIN u.roles r
-                        WHERE r = com.enigcode.frozen_backend.users.model.Role.GERENTE_DE_PLANTA
+                        WHERE r IN (com.enigcode.frozen_backend.users.model.Role.GERENTE_DE_PLANTA,
+                                    com.enigcode.frozen_backend.users.model.Role.DEMO)
                         AND n.isRead = false
                         AND n.createdAt <= :maxDate
                         ORDER BY n.createdAt ASC
@@ -62,14 +63,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         List<Notification> findUnreadNotificationsForPlantManagers(@Param("maxDate") OffsetDateTime maxDate);
 
         /**
-         * Busca usuarios con rol GERENTE_DE_PLANTA que tienen notificaciones pendientes
+         * Busca usuarios con rol GERENTE_DE_PLANTA (o DEMO) que tienen notificaciones pendientes
          * Para crear recordatorios personalizados
          */
         @Query("""
                         SELECT DISTINCT n.userId FROM Notification n
                         JOIN User u ON n.userId = u.id
                         JOIN u.roles r
-                        WHERE r = com.enigcode.frozen_backend.users.model.Role.GERENTE_DE_PLANTA
+                        WHERE r IN (com.enigcode.frozen_backend.users.model.Role.GERENTE_DE_PLANTA,
+                                    com.enigcode.frozen_backend.users.model.Role.DEMO)
                         AND n.isRead = false
                         AND n.type = :notificationType
                         """)

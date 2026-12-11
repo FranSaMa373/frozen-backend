@@ -25,6 +25,11 @@ services:
       # account. (= app.security.max-sessions-per-user, -1 = unlimited)
       - key: APP_SECURITY_MAXSESSIONSPERUSER
         value: "-1"
+      # Public demo: the seeded accounts (credentials published in the README)
+      # cannot be deactivated, re-roled or have their password changed.
+      # (= app.demo.enabled)
+      - key: APP_DEMO_ENABLED
+        value: "true"
       # Small Hikari pool: Neon free allows few connections and the instance
       # has 512 MB RAM. (= spring.datasource.hikari.maximum-pool-size / minimum-idle)
       - key: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE

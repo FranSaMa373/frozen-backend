@@ -2,6 +2,7 @@ package com.enigcode.frozen_backend.common.exceptions_configs;
 
 import com.enigcode.frozen_backend.common.exceptions_configs.exceptions.BadRequestException;
 import com.enigcode.frozen_backend.common.exceptions_configs.exceptions.BlockedUserException;
+import com.enigcode.frozen_backend.common.exceptions_configs.exceptions.DemoAccountProtectedException;
 import com.enigcode.frozen_backend.common.exceptions_configs.exceptions.ResourceNotFoundException;
 import com.enigcode.frozen_backend.users.DTO.AuthResponseDTO;
 
@@ -44,6 +45,16 @@ public class GlobalExceptionHandler {
         Map<String, Object> response = createErrorResponse(
                 "Acceso denegado",
                 HttpStatus.FORBIDDEN);
+        return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
+    }
+
+    /**
+     * Cuentas sembradas de la demo pública: no se pueden desactivar, cambiar
+     * roles ni contraseña. Devuelve HTTP 403 con un mensaje claro.
+     */
+    @ExceptionHandler(DemoAccountProtectedException.class)
+    public ResponseEntity<Object> handleDemoAccountProtected(DemoAccountProtectedException ex) {
+        Map<String, Object> response = createErrorResponse(ex.getMessage(), HttpStatus.FORBIDDEN);
         return new ResponseEntity<>(response, HttpStatus.FORBIDDEN);
     }
 

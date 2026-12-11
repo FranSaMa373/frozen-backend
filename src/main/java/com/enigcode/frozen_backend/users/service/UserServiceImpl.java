@@ -23,6 +23,7 @@ import com.enigcode.frozen_backend.users.model.Role;
 import com.enigcode.frozen_backend.users.DTO.*;
 import com.enigcode.frozen_backend.users.mapper.UserMapper;
 import com.enigcode.frozen_backend.users.repository.UserRepository;
+import com.enigcode.frozen_backend.users.security.DemoAccountGuard;
 import com.enigcode.frozen_backend.notifications.service.SseNotificationService;
 
 import org.springframework.context.annotation.Lazy;
@@ -38,6 +39,8 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     private final PasswordEncoder passwordEncoder;
 
     private final SessionRegistry sessionRegistry;
+    // Protege las cuentas sembradas cuando app.demo.enabled=true
+    private final DemoAccountGuard demoAccountGuard;
     @Lazy
     private final SseNotificationService sseNotificationService;
 
@@ -116,6 +119,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public UserResponseDTO toggleActive(Long id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id));
+        demoAccountGuard.assertModifiable(user);
         if (user.getIsActive()) {
             // Al desactivar, también deshabilitar el usuario para Spring Security
             user.setEnabled(false);
@@ -156,6 +160,7 @@ public class UserServiceImpl implements UserService, UserDetailsService {
     public UserResponseDTO updateUserRole(Long id, UpdateRoleDTO updateRolDTO) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id));
+        demoAccountGuard.assertModifiable(user);
 
         // Convertir nombres de roles a enum Role
         Set<Role> roleEnums = updateRolDTO.getRoles().stream()
@@ -169,9 +174,10 @@ public class UserServiceImpl implements UserService, UserDetailsService {
 
     @Override
     public UserResponseDTO updateUserPassword(Long id, UpdatePasswordDTO updatePasswordDTO) {
-        User user = userMapper.updateUserPassword(updatePasswordDTO.getPassword(),
-                userRepository.findById(id)
-                        .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id)));
+        User target = userRepository.findById(id)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado con ID: " + id));
+        demoAccountGuard.assertModifiable(target);
+        User user = userMapper.updateUserPassword(updatePasswordDTO.getPassword(), target);
         user.setPassword(passwordEncoder.encode(updatePasswordDTO.getPassword()));
         userRepository.save(user);
         return userMapper.toResponseDto(user);
